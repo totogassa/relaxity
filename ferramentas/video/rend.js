@@ -1,0 +1,6 @@
+const {chromium}=require('playwright'),{spawn}=require('child_process');const FPS=30,DUR=39,mode=process.argv[2];(async()=>{const b=await chromium.launch();
+const nova=async()=>{const p=await b.newPage({viewport:{width:540,height:960},deviceScaleFactor:2});p.on('pageerror',e=>console.log('ERR',e.message));await p.goto('file://'+__dirname+'/stage.html');await p.evaluate(()=>document.fonts.ready);await p.evaluate(()=>Promise.all(['600 40px Fredoka','600 20px Nunito','700 20px Nunito'].map(f=>document.fonts.load(f))));return p};
+if(mode==='prova'){const p=await nova();for(const t of process.argv.slice(3)){await p.evaluate(t=>quadro(t),+t);await p.screenshot({path:`p-${t}.png`,scale:'css'})}}
+else{const i=+mode,n=FPS*DUR,de=Math.floor(n*i/4),ate=Math.floor(n*(i+1)/4),p=await nova();const f=spawn('ffmpeg',['-v','error','-y','-f','image2pipe','-framerate',FPS,'-c:v','mjpeg','-i','-','-c:v','libx264','-preset','veryfast','-crf','17','-pix_fmt','yuv420p','-threads','1',`c${i}.mp4`],{stdio:['pipe','inherit','inherit']});
+for(let k=de;k<ate;k++){await p.evaluate(t=>quadro(t),k/FPS);if(!f.stdin.write(await p.screenshot({type:'jpeg',quality:95})))await new Promise(q=>f.stdin.once('drain',q))}f.stdin.end();await new Promise(q=>f.on('close',q))}
+await b.close()})()
